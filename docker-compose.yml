@@ -1,0 +1,27 @@
+services:
+  ytdigest:
+    build: .
+    container_name: ytdigest
+    restart: unless-stopped
+    # All state lives in ./data: SQLite DB, digests, and your subscriptions.csv.
+    volumes:
+      - ./data:/data
+    environment:
+      - DATA_DIR=/data
+      - TZ=Europe/Tirane
+    # Secrets come from .env next to this file.
+    env_file:
+      - path: .env
+        required: false
+    command: ["loop"]
+
+  # Optional local LLM. Start with: docker compose --profile ollama up -d
+  # then: docker exec ollama ollama pull qwen2.5:7b
+  # and set LLM_BASE_URL=http://ollama:11434/v1, LLM_MODEL=qwen2.5:7b in .env
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ./data/ollama:/root/.ollama
