@@ -7,6 +7,10 @@ file and, optionally, Telegram.
 Phase 1 of a bigger news digest (Hacker News, Lobsters, CISA KEV, GitHub
 Trending and papers come in Phase 2/3).
 
+![Example digest with one video to watch, one to skim and one to skip](docs/images/digest.png)
+
+An example of the message text, made with invented videos.
+
 ## How it works
 
 1. `data/subscriptions.csv` (Google Takeout) lists your channels.
