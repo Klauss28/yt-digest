@@ -640,6 +640,32 @@ def test_keyboards_and_keepers(db):
     assert len(kb) == 1 and kb[0][1][0][0]["callback_data"] == "r|tri00000001"
 
 
+@pytest.mark.parametrize("scope, buttons, copied", [
+    (("new",), ["m|new00000001", "l|new00000001"], []),  # daily run: buttons, backlog untouched
+    (("triage",), [], [("PLlater", "wl000000009")]),  # backlog run: keepers copied to Later
+])
+def test_digest_buttons_per_scope(db, tmp_path, monkeypatch, scope, buttons, copied):
+    from ytdigest import cli
+    from ytdigest.bot import PlaylistActions
+
+    db.add_video(make_video("new00000001", title="Fresh upload"))
+    db.add_triage_video(make_video("wl000000009", title="Keeper"), "Watch later", None, None)
+    for vid in ("new00000001", "wl000000009"):
+        db.set_summary(vid, parse_summary_json(json.dumps(GOOD_JSON)), "t")
+    db.scope = scope
+    yt, sent = _PlaylistYT(), []
+    notifier = SimpleNamespace(
+        configured=True, send_message=lambda text: True,
+        send_keyboard=lambda text, rows: sent.extend(b["callback_data"] for row in rows for b in row),
+    )
+    monkeypatch.setattr(cli, "TelegramNotifier", lambda token, chat: notifier)
+    monkeypatch.setattr(cli, "_playlist_actions", lambda db_, s_: PlaylistActions(db_, yt))
+    s = SimpleNamespace(telegram_bot_token="t", telegram_chat_id="42", must_playlist="Must", digests_dir=tmp_path)
+    args = SimpleNamespace(no_telegram=False, dry_run=False, print=False)
+    assert cli.cmd_digest(db, s, args) == 0
+    assert sent == buttons and yt.added == copied
+
+
 def test_stalled_new_videos_give_up_but_triage_waits(db):
     old = "2026-12-01T00:00:00+00:00"
     db.add_video(make_video("stalled0001"))

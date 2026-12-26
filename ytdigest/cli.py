@@ -181,9 +181,10 @@ def cmd_digest(db: DB, s: Settings, args) -> int:
     if not args.dry_run:
         try:
             actions = _playlist_actions(db, s)
-            if actions is not None and "triage" in db.scope:
-                for line in apply_triage_keepers(db, actions):
-                    log.info("triage: %s", line)
+            if actions is not None:
+                if "triage" in db.scope:  # only backlog runs copy keepers to Later
+                    for line in apply_triage_keepers(db, actions):
+                        log.info("triage: %s", line)
                 keyboards = lambda v, t: digest_keyboards(v, t, db, s.must_playlist)  # noqa: E731
         except YouTubeAuthError:
             log.warning("google sign-in expired; playlist buttons skipped")
